@@ -99,3 +99,10 @@ fieldset{margin:0}
 .theme-amber{background:#774019}
 .theme-plum{background:#402366;font-family:Georgia,serif}
 details .stack{margin-top:12px}
+#settings{margin-left:auto}
+#aiPanel a{color:var(--accent);font-weight:600}
+#aiPanel li{margin-bottom:11px;overflow-wrap:anywhere}
+#aiPanel ol{margin:0;padding-left:21px}
+#aiPanel p,#aiPanel code{overflow-wrap:anywhere}
+#aiMessage.danger{color:#9c263a}
+@media(max-width:620px){.tabs{gap:0 15px;justify-content:flex-start}#settings{margin-left:0}.tabs .tab{padding-block:11px;font-size:13px}}

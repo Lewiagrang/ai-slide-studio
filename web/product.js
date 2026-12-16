@@ -87,11 +87,13 @@ const product = {
     $("brief").querySelector("aside").insertBefore(panel,$("brief").querySelector(".guide"));
     $("pictures").onchange=()=>{keywords.hidden=!$("pictures").checked;};
   },
-  engine(cloud) {
+  engine(cloud,campus) {
     if (!$("designRow"))return;
-    if ($("designRow").hidden===cloud) {
-      $("pictures").checked=cloud;
-      $("photoQuery").hidden=!cloud;
+    if ($("designRow").hidden===cloud || this.campus!==campus) {
+      this.campus=campus;
+      $("pictures").defaultChecked=cloud&&!campus;
+      $("pictures").checked=cloud&&!campus;
+      $("photoQuery").hidden=!$("pictures").checked;
     }
     $("designRow").hidden=!cloud;
   },

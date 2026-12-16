@@ -64,9 +64,10 @@ function mayLeave() {
 window.onbeforeunload = e => { if (dirty) { e.preventDefault(); e.returnValue = true; } };
 function view(section, tab) {
   dirty = false;
+  $("apiKey").value="";
   message("");
-  for (const id of ["list", "result", "create", "rooms"]) $(id).hidden = id !== section;
-  for (const id of ["history", "new", "sessions"]) $(id).classList.toggle("current", id === tab);
+  for (const id of ["list", "result", "create", "rooms", "aiPanel"]) $(id).hidden = id !== section;
+  for (const id of ["history", "new", "sessions", "settings"]) $(id).classList.toggle("current", id === tab);
   window.scrollTo(0, 0);
 }
 function hero(title, text, ...buttons) {
@@ -106,18 +107,20 @@ function library() {
 }
 function engineChanged() {
   const cloud = $("engine").value !== "local";
-  $("provider").textContent = $("engine").value === "orca" ? "OrcaRouter" : "Vultr";
-  $("keyname").textContent = $("engine").value === "orca" ? "ORCAROUTER_API_KEY" : "VULTR_INFERENCE_API_KEY";
-  if (product.engine) product.engine(cloud);
+  const campus=$("engine").value==="campus";
+  $("provider").textContent=campus?"локальную модель "+home.model+" ("+home.base+")":$("engine").value==="orca"?"OrcaRouter":"Vultr";
+  if (product.engine) product.engine(cloud,campus);
   $("consent").checked = false;
-  $("badge").textContent = cloud ? "Внешний ИИ" : "На этом компьютере";
+  $("badge").textContent = campus?"Локальный ИИ":cloud?"Внешний ИИ":"На этом компьютере";
   $("need").hidden = !cloud || home.engines.includes($("engine").value);
   $("warning").hidden = !cloud || !$("need").hidden;
   $("consent").required = !$("warning").hidden;
   $("generate").disabled = !$("need").hidden;
 }
 async function refresh() {
+  const first=!home;
   home = await request("home");
+  if(first)$("engine").value=home.default;
   for (const id of chosen) if (!home.library.some(f => f.id === id)) chosen.delete(id);
   library();
   engineChanged();
@@ -155,6 +158,7 @@ $("engine").onchange = engineChanged;
 $("example").onclick = () => {
   if (($("notes").value || chosen.size || $("title").value) && !confirm("Заменить параметры и выбор файлов учебным примером? Архив сохранится.")) return;
   $("brief").reset();
+  $("engine").value=home.default;
   chosen.clear();
   library();
   $("count").value = cfg.count;
@@ -247,7 +251,7 @@ function editor(data) {
     message("Правки сохранены. Файлы обновлены.");
   }, "primary");
   save.id = "save"; save.disabled = true;
-  const subtitle = opt.audience + "  ·  " + opt.minutes + " мин  ·  " + (opt.engine === "local" ? "Локальная обработка" : "DeepSeek 1214") + "  ·  Версия " + data.revision;
+  const subtitle = opt.audience + "  ·  " + opt.minutes + " мин  ·  " + (opt.engine === "local" ? "Локальная обработка" : opt.engine==="campus"?"Локальный ИИ":"DeepSeek 1214") + "  ·  Версия " + data.revision;
   const header = hero(data.title, subtitle, btn("Мои работы", () => mayLeave() && historyView()), save);
   data.result.items.forEach((item, index) => {
     const card = tag("article", "card stack");

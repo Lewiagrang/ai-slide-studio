@@ -1,7 +1,6 @@
 """Coordinator, evidence selection, writing and independent review."""
 
 import json
-import os
 import re
 import threading
 import httpx
@@ -10,18 +9,8 @@ from materials import evidence
 from store import ROOT, get
 import specialty as sp
 
-PROVIDERS = {
-    "orca": (
-        "ORCAROUTER_API_KEY",
-        "https://api.orcarouter.ai/v1",
-        "deepseek/deepseek-v4.1-flash-1214-free",
-    ),
-    "vultr": (
-        "VULTR_INFERENCE_API_KEY",
-        "https://api.vultrinference.com/v1",
-        "deepseek-v4.1-flash-1214:free",
-    ),
-}
+from ai_settings import PROVIDERS as PROVIDERS, endpoint
+
 SLOTS = threading.BoundedSemaphore(2)
 
 
@@ -51,17 +40,6 @@ def instruction(name):
     return (ROOT / "roles" / (name + ".md")).read_text(encoding="utf-8").strip()
 
 
-def endpoint(engine):
-    if engine not in PROVIDERS:
-        raise ValueError("Неизвестный режим.")
-    key, base, model = PROVIDERS[engine]
-    if not os.getenv(key, "").strip():
-        raise ValueError(
-            f"В локальном .env отсутствует {key}. Выберите локальную обработку или настройте ключ."
-        )
-    return base, model, os.environ[key].strip()
-
-
 def call(engine, role, task, limit=4500):
     base, model, key = endpoint(engine)
     system = instruction(role) + "\n" + (ROOT / "skills/grounding.md").read_text(encoding="utf-8")
@@ -79,10 +57,10 @@ def call(engine, role, task, limit=4500):
     try:
         res = httpx.post(
             base + "/chat/completions",
-            headers={"Authorization": "Bearer " + key},
+            headers={"Authorization": "Bearer " + key} if key else {},
             json=payload,
-            timeout=155,
-            trust_env=True,
+            timeout=320 if engine == "campus" else 155,
+            trust_env=engine != "campus",
         )
         if res.status_code != 200:
             hint = {

@@ -18,6 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
 from store import ROOT, LOCK, delete, get, put, records
 from materials import extract, MAX_BYTES, clean
+import ai_settings
 import agents
 import illustrations
 import creative
@@ -116,6 +117,7 @@ def teacher(request: Request):
 
 
 private = [Depends(teacher)]
+ai_settings.register(app, private)
 
 
 @app.post("/api/logout")
@@ -131,9 +133,7 @@ def home():
         "works": [
             {k: d[k] for k in ("title", "id", "created", "revision")} for d in records("work")
         ],
-        "engines": [
-            k for k, (key, base, model) in agents.PROVIDERS.items() if os.getenv(key, "").strip()
-        ],
+        **ai_settings.safe(ai_settings.load()),
         "example": (ROOT / "examples/example.txt").read_text(encoding="utf-8"),
     }
 
@@ -168,9 +168,10 @@ def remove_source(uid: str):
 
 @app.post("/api/work", dependencies=private)
 def create(body: agents.Request):
-    return put(
-        "work", creative.design(illustrations.add_images(agents.generate(body)), agents.call)
-    )
+    with ai_settings.bind(body.engine):
+        return put(
+            "work", creative.design(illustrations.add_images(agents.generate(body)), agents.call)
+        )
 
 
 @app.get("/api/work/{uid}", dependencies=private)
